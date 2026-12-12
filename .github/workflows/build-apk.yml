@@ -1,1 +1,64 @@
 
+name: Build Fair Ludo Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Extract Flutter source
+        run: |
+          mkdir appsrc
+          unzip fair_ludo_android_source.zip -d appsrc
+
+      - name: Generate Android project
+        working-directory: appsrc
+        run: flutter create --platforms=android --org com.jimjjg --project-name fairludo .
+
+      - name: Configure Firebase
+        working-directory: appsrc
+        run: |
+          cat > lib/firebase_options.dart <<'EOF'
+          import 'package:firebase_core/firebase_core.dart';
+
+          class DefaultFirebaseOptions {
+            static const FirebaseOptions android = FirebaseOptions(
+              apiKey: 'AIzaSyD-dXTJDGjDZyov9PvSrrrdvZ2b75TzIVA',
+              appId: '1:183148736600:android:95384a8f1afb0cf0771a2d',
+              messagingSenderId: '183148736600',
+              projectId: 'fair-ludo-online',
+              storageBucket: 'fair-ludo-online.firebasestorage.app',
+            );
+
+            static FirebaseOptions get currentPlatform => android;
+          }
+          EOF
+
+      - name: Install dependencies
+        working-directory: appsrc
+        run: flutter pub get
+
+      - name: Build release APK
+        working-directory: appsrc
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fair-Ludo-Android
+          path: appsrc/build/app/outputs/flutter-apk/app-release.apk
+          

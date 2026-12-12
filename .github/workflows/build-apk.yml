@@ -61,4 +61,3 @@ jobs:
         with:
           name: Fair-Ludo-Android
           path: appsrc/build/app/outputs/flutter-apk/app-release.apk
-          
